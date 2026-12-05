@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offsets", required=True, help='JSON {"partition": [start, end]}')
     parser.add_argument("--bootstrap", default="kafka:9092")
-    parser.add_argument("--topic", default=TOPIC, help="passage topic (S10 benchmark: its own)")
+    parser.add_argument("--topic", default=TOPIC, help="passage topic (one per benchmark run)")
     args = parser.parse_args(argv)
     offsets: dict[str, list[int]] = json.loads(args.offsets)
 

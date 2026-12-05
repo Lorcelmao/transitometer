@@ -1,6 +1,6 @@
 # Data model
 
-The data model at three levels: the conceptual model of the transit domain, the logical tables of each layer, and their physical design. The last section reads the Gold layer as a data warehouse. Table names, columns and keys come from the code (`src/transitometer/pipeline/`, `src/transitometer/golden/sql/`) and from the declared golden keys (`golden/tolerance.json`); row counts are those of the golden window (service days 22–23 September 2026).
+The data model at three levels: the conceptual model of the transit domain, the logical tables of each layer, and their physical design. The last section reads the Gold layer as a data warehouse. Table names, columns and keys come from the code (`src/transitometer/pipeline/`, `src/transitometer/golden/sql/`) and from the declared golden keys (`golden/tolerance.json`); row counts are those of the golden window (service days 22-23 September 2026).
 
 ## 1. Conceptual model
 
@@ -53,12 +53,12 @@ erDiagram
 
 Duplicates are dropped on (`message_key`, `source_file`, `payload_sha256`) within the watermark. The ingest is checked by conservation: every message read is kept, dropped as a duplicate or as late, or dead-lettered.
 
-**Silver, events** (`pipeline/silver_events.py`; the same rules as golden steps 01–04):
+**Silver, events** (`pipeline/silver_events.py`; the same rules as golden steps 01-04):
 
 | Table | Key | Rows | Role |
 |---|---|---|---|
 | `scheduled_stops` | (trip, stop sequence) | | timetable of the active service days |
-| `matched_trips` | (`grp`, `service_date`, `trip_id`) | | real-time trip ↔ static trip, with the matching tier |
+| `matched_trips` | (`grp`, `service_date`, `trip_id`) | | real-time trip matched to a static trip, with the matching tier |
 | `stop_events` | (`grp`, `service_date`, `static_trip_id`, `stop_id`) | 2,955,606 | `sched_arrival`, `observed_arrival`, `delay_s`, `service_hour`, `status` (passed, terminal, unconfirmed, implausible, stale), `observations` |
 
 **Gold** (`pipeline/gold_kpis.py`; 23 tables, each equal to golden). The fact tables, by grain:
@@ -80,7 +80,7 @@ Duplicates are dropped on (`message_key`, `source_file`, `payload_sha256`) withi
 | `missing_by_route` | `grp`, `service_date`, `route_id` | 708 | BR3 |
 | `route_scorecard` | `grp`, `route_id` | 353 | BR5 |
 | `feed_quality_metrics`, `feed_quality_score` | `feed`, `day` (, `metric`) | 46, 6 | BR7 |
-| `otp_summary`, `headway_summary`, `missing_trip_summary`, `delay_attribution_summary`, `early_warning_summary`, `delay_sanity_summary`, `terminal_summary` | `grp`, `service_date` (+ scope, outcome, method) | ≤ 16 each | BR1–BR6 summaries |
+| `otp_summary`, `headway_summary`, `missing_trip_summary`, `delay_attribution_summary`, `early_warning_summary`, `delay_sanity_summary`, `terminal_summary` | `grp`, `service_date` (+ scope, outcome, method) | at most 16 each | BR1-BR6 summaries |
 
 ## 3. Physical design
 
@@ -110,7 +110,7 @@ The Gold layer is a small dimensional warehouse whose dimensions are columns of 
 | Model | Where | What it gives the project |
 |---|---|---|
 | Relational, normalised | GTFS static (routes, trips, stops, stop_times, calendar) | the timetable and its keys |
-| Hierarchical messages | GTFS-RT protobuf (`FeedMessage` → `FeedEntity` → `TripUpdate` → `StopTimeUpdate`) | compact, schema-evolving real-time feeds |
+| Hierarchical messages | GTFS-RT protobuf, nested as `FeedMessage` > `FeedEntity` > `TripUpdate` > `StopTimeUpdate` | compact, schema-evolving real-time feeds |
 | Append-only log | Kafka topics (key, value, headers, offset, append time) | ordered, replayable input shared by every engine |
 | Columnar, versioned tables | Delta Lake on Parquet | ACID appends, time travel, schema enforcement |
 | Columnar with a sorted index | ClickHouse `MergeTree` | fast scans on the declared keys |

@@ -30,7 +30,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_NUM_PARTITIONS: 6
       KAFKA_LOG_DIRS: /var/lib/kafka/data
-      # Storage budget (IMPLEMENTATION_PLAN.md §4.2): Kafka is a transient replay log, <= 3 GB.
+      # Storage budget: Kafka is a transient replay log, at most 3 GB.
       # Worst case per partition = retention (150 MB) + one active segment (64 MB) = 214 MB;
       # 12 data partitions ~= 2.6 GB, kpi.* result topics are small. Replays regenerate from landing.
       KAFKA_COMPRESSION_TYPE: zstd
@@ -38,7 +38,7 @@ services:
       KAFKA_LOG_RETENTION_BYTES: 157286400
       KAFKA_LOG_SEGMENT_BYTES: 67108864
       # Broker stamps records on append: time retention never deletes replayed archive data early,
-      # and Axis A latency is measured from append times (PROJECT_PLAN.md §13.1).
+      # and Axis A latency is measured from append times.
       # Event time travels inside the protobuf payload.
       KAFKA_LOG_MESSAGE_TIMESTAMP_TYPE: LogAppendTime
       KAFKA_HEAP_OPTS: -Xms512m -Xmx1g
@@ -113,7 +113,7 @@ services:
       - ../results:/opt/transitometer/results:ro
       - ../.streamlit:/opt/transitometer/.streamlit:ro
 
-  # Axis A alternative engine (phase-scoped: built in S8, removed after results are exported).
+  # Axis A alternative engine (benchmark only: removed after its results are exported).
   flink-jobmanager:
     profiles: [flink]
     build:
@@ -154,7 +154,7 @@ services:
       - checkpoints:/data/checkpoints
       - ../src:/opt/transitometer/src:ro
 
-  # Axis B serving arm (phase-scoped: data dropped after results are exported).
+  # Axis B serving arm (benchmark only: data dropped after its results are exported).
   clickhouse:
     profiles: [clickhouse]
     image: ${CLICKHOUSE_IMAGE:?pin missing - see docker/versions.env}

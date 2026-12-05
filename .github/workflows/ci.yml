@@ -1,4 +1,4 @@
-# G1 (fast, every PR) + compose validation. Engine integration (G2) is added from S2 onward.
+# Fast checks on every pull request and push to main: tests, compose validation, hosted app, web.
 name: ci
 
 on:

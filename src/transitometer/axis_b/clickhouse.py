@@ -6,7 +6,7 @@ user_files). Loading:
 - one MergeTree table per suite table in database `axis_b`, ordered by the table's golden key
   columns (golden/tolerance.json); a column the data never leaves NULL is declared non-Nullable;
 - rows go in one service day at a time, as a daily load after each Delta commit would; each
-  load is timed (freshness input for S10) and the row counts are checked against Delta.
+  load is timed (input to the freshness benchmark) and the row counts are checked against Delta.
 Queries run with `join_use_nulls = 1` (SQL-standard NULLs for outer-join misses); the text
 rewrites are in transitometer.axis_b.dialect. ClickHouse holds no Delta versions, so q24/q25
 are not applicable.

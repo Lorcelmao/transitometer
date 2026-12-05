@@ -1,4 +1,4 @@
-"""Measure Spark full-scan time of one Parquet file (storage calibration, IMPLEMENTATION_PLAN §4.3).
+"""Measure Spark full-scan time of one Parquet file (storage calibration).
 
 Comparing the read-only Windows mount with a copy on a Docker volume decides whether scale runs
 must be staged inside Docker. Prints one JSON line: {"seconds": ..., "rows": ...}.

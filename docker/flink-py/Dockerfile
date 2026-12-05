@@ -1,5 +1,5 @@
 # Flink + PyFlink + Kafka SQL connector for the Axis A comparison workload only.
-# Phase-scoped image: first built in S8 and removed after Axis A results are exported.
+# Benchmark-only image: removed after the Axis A results are exported.
 ARG FLINK_BASE_IMAGE
 FROM ${FLINK_BASE_IMAGE}
 

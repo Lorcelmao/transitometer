@@ -1,1 +1,1 @@
-"""Streamlit application (U1–U7 workflows are added from S11)."""
+"""Streamlit application: one page per business requirement, for users U1 to U7."""

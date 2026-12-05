@@ -10,7 +10,7 @@ Steps, each writing raw CSVs under results/benchmarks/:
   footprint   Delta active data and log bytes vs ClickHouse parts (on disk, compressed, raw)
   compaction  OPTIMIZE the Axis B tables, 3 rotated runs of B1 and B2 on the compacted layout,
               VACUUM, 3 runs of the zero-copy sub-arm (B2 via read_parquet), then rebuild the
-              Axis B copy so later work sees the S9 layout again
+              Axis B copy so later work sees the original layout again
 """
 
 from __future__ import annotations

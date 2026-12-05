@@ -1,4 +1,4 @@
-"""Summaries and charts of the S10 benchmarks, computed only from the raw CSVs.
+"""Summaries and charts of the benchmarks, computed only from the raw CSVs.
 
 Reads results/benchmarks/*.csv and writes results/benchmarks/summary/*.csv (the tables the
 README and docs/benchmark-results.md quote) and, when Altair is installed, Vega-Lite charts as

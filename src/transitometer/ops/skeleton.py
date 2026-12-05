@@ -1,4 +1,4 @@
-"""Walking skeleton (IMPLEMENTATION_PLAN.md S2): one real hour end to end, plus storage calibration.
+"""Walking skeleton: one real hour end to end, plus storage calibration.
 
 landing (read-only mount) -> replay (protobuf, one message per entity) -> Kafka -> Spark
 Structured Streaming (availableNow) -> Silver Delta -> DuckDB. Acceptance is asserted on counts;
@@ -139,7 +139,7 @@ def run(
     checks["rerun_appends_nothing"] = second["rows_appended"] == 0
     checks["duckdb_equals_silver"] = served["rows"] == first["rows_after"]
 
-    # Storage calibration (§4.2): measured footprints of this run.
+    # Storage calibration: measured footprints of this run.
     # `docker image inspect` reports content size; the on-disk footprint is added below.
     m["bytes"] = {
         f"image_content_{name}": _image_bytes(ref, log) for name, ref in images.items()
@@ -178,7 +178,7 @@ def run(
         "volume_seconds": volume_s,
         "mount_overhead_share": round(share, 3),
         "runs_seconds": all_runs,
-        "note": "lower bound: page-cache effects are not controlled; re-measure cold in S10",
+        "note": "lower bound: page-cache effects are not controlled; cold runs are benchmarked",
         "stage_scale_runs_in_docker": share > 0.2,
     }
 
@@ -194,7 +194,7 @@ def run(
 
 
 def project(measured: dict[str, int]) -> dict[str, float]:
-    """Steady-state Docker projection (§4.2) from measured parts; Silver scaled from one hour.
+    """Steady-state Docker projection from measured parts; Silver scaled from one hour.
 
     Vehicle-position Silver is scaled to 7 service days (x 24 x 7); trip-update-derived Silver
     (stop events, sampled predictions) is not built yet, so it is budgeted at 3x that figure.

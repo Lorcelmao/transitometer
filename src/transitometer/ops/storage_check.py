@@ -1,7 +1,7 @@
 """Soft storage guard for the Docker engine zone.
 
 Docker Desktop (WSL2 mode) offers no hard disk-usage limit, so the <= 25 GB budget from
-PROJECT_PLAN.md §1.3 is enforced here: engine runs are refused once logical Docker usage
+The storage budget is enforced here: engine runs are refused once logical Docker usage
 reaches the block threshold. The Docker disk image is non-sparse (it keeps its high-water
 size), so its file size is reported separately to signal when compaction is worthwhile.
 """
@@ -136,14 +136,12 @@ def format_report(report: StorageReport, thresholds: Thresholds) -> str:
         f"(warn >= {thresholds.warn_gb:g} GB, block >= {thresholds.block_gb:g} GB)"
     )
     if report.compaction_advised:
-        lines.append(
-            "Advice: disk image far above live usage; compact it (IMPLEMENTATION_PLAN.md §4.4)."
-        )
+        lines.append("Advice: disk image far above live usage; compact it.")
     return "\n".join(lines)
 
 
 def append_log(report: StorageReport, log_path: Path) -> None:
-    """Append one row to the storage log (IMPLEMENTATION_PLAN.md §4.5)."""
+    """Append one row to the storage log."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
     is_new = not log_path.exists()
     with log_path.open("a", newline="", encoding="utf-8") as handle:

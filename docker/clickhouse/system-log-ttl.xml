@@ -1,5 +1,5 @@
 <!-- ClickHouse system log tables grow silently; keep them to one day so the Axis B phase
-     stays inside the Docker storage budget (IMPLEMENTATION_PLAN.md §4.2). -->
+     stays inside the Docker storage budget. -->
 <clickhouse>
     <query_log>
         <ttl>event_date + INTERVAL 1 DAY DELETE</ttl>

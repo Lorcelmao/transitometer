@@ -1,4 +1,4 @@
-# OpenStreetMap & ODbL 1.0 Licence Notice (BR11 — Ho Chi Minh City Case Study)
+# OpenStreetMap & ODbL 1.0 Licence Notice (BR11, Ho Chi Minh City Case Study)
 
 The Ho Chi Minh City static bus network case study (BR11) uses map and transit data from
 **OpenStreetMap** (`© OpenStreetMap contributors`), licensed under the

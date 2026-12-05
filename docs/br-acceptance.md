@@ -1,4 +1,4 @@
-# Acceptance of the core requirements (BR1–BR8)
+# Acceptance of the core requirements (BR1-BR8)
 
 Each core business requirement is accepted on real data in two ways: the Spark Gold tables that serve it equal the independent DuckDB golden reference row for row (`results/validation-gold.json`, 23 of 23 tables equal), and a property test pins its defining rule (`tests/test_golden_kpis.py`). Each is also shown in both frontends. The screenshots below were taken on 2026-10-29: the Streamlit app on the validated snapshot (Spark Gold, commit `774e951`, validated 2026-10-03) and the public site at transitometer.vercel.app. Injected faults never appear in this table; they belong to the labelled robustness runs.
 

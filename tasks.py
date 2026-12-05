@@ -1,7 +1,7 @@
 """Cross-platform task runner for Transitometer (stdlib only): `python tasks.py <task>`.
 
 Replaces a Makefile so every team member runs the same commands on Windows, macOS and Linux.
-Engine-starting tasks run the soft storage guard first (PROJECT_PLAN.md Â§1.3).
+Engine-starting tasks run the soft storage guard first.
 """
 
 from __future__ import annotations
@@ -154,8 +154,8 @@ def task_storage_check(args: argparse.Namespace) -> int:
     print(storage_check.format_report(report, limits))
     if report.status is storage_check.Status.BLOCK and not args.allow_peak:
         print(
-            "Refusing: Docker usage is above the block threshold. Clean up the finished phase "
-            "(IMPLEMENTATION_PLAN.md Â§4.5) or pass --allow-peak during a scheduled peak."
+            "Refusing: Docker usage is above the block threshold. Remove finished benchmark "
+            "engines (bench-cleanup) or pass --allow-peak during a scheduled peak."
         )
         return 2
     return 0
@@ -545,7 +545,7 @@ def bench_host() -> object:
 
 
 def task_bench_axis_b(args: argparse.Namespace) -> int:
-    """S10 Axis B benchmark (docs/benchmark-fairness.md): raw CSVs into results/benchmarks/."""
+    """Axis B benchmark (docs/benchmark-fairness.md): raw CSVs into results/benchmarks/."""
     from transitometer.bench.axis_b import AxisB
     from transitometer.bench.common import BenchError, Host
 
@@ -575,7 +575,7 @@ def task_bench_axis_b(args: argparse.Namespace) -> int:
 
 
 def task_bench_axis_a(args: argparse.Namespace) -> int:
-    """S10 Axis A benchmark (docs/benchmark-fairness.md): raw CSVs into results/benchmarks/."""
+    """Axis A benchmark (docs/benchmark-fairness.md): raw CSVs into results/benchmarks/."""
     from transitometer.bench.axis_a import AxisA
     from transitometer.bench.common import BenchError, Host
 
@@ -599,7 +599,7 @@ def task_bench_axis_a(args: argparse.Namespace) -> int:
 
 
 def task_bench_scaling(args: argparse.Namespace) -> int:
-    """S10 real-data scaling: Silver build on 1/3/7-day slices (raw CSV in results/benchmarks/)."""
+    """Real-data scaling: Silver build on 1/3/7-day slices (raw CSV in results/benchmarks/)."""
     from transitometer.bench.common import BenchError, Host
     from transitometer.bench.scaling import Scaling
 
@@ -618,7 +618,7 @@ def task_bench_scaling(args: argparse.Namespace) -> int:
 
 
 def task_bench_report(_: argparse.Namespace) -> int:
-    """Summary tables and charts of the S10 benchmarks, from the raw CSVs only (host)."""
+    """Summary tables and charts of the benchmarks, from the raw CSVs only (host)."""
     from transitometer.bench import report
 
     for name, rows in report.write(ROOT / "results" / "benchmarks").items():
@@ -634,7 +634,7 @@ PHASE_ENGINES = {
 
 
 def task_bench_cleanup(args: argparse.Namespace) -> int:
-    """Remove a phase-scoped engine after its benchmark: containers, data volume and image."""
+    """Remove a benchmark-only engine after its benchmark: containers, data volume and image."""
     services, volume, pin = PHASE_ENGINES[args.engine]
     if run(compose_cmd("--profile", args.engine, "rm", "-s", "-f", *services)):
         return 1
@@ -1257,7 +1257,7 @@ def build_parser() -> argparse.ArgumentParser:
             task_hcmc_basemap,
             "BR11: simplified ward polygons + bus routes -> web/public/basemap/hcmc.json",
         ),
-        "bench-report": (task_bench_report, "S10 summary tables and charts from the raw CSVs"),
+        "bench-report": (task_bench_report, "benchmark summaries and charts from the raw CSVs"),
         "down": (task_down, "stop all services (keeps volumes)"),
     }
     for name, (func, help_text) in simple.items():
@@ -1346,7 +1346,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     b_clickhouse.set_defaults(func=task_axis_b_clickhouse)
 
-    bench_b = sub.add_parser("bench-axis-b", help="S10 Axis B benchmark (raw CSVs)")
+    bench_b = sub.add_parser("bench-axis-b", help="Axis B benchmark (raw CSVs)")
     bench_b.add_argument(
         "--steps",
         nargs="+",
@@ -1356,7 +1356,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_b.add_argument("--allow-peak", action="store_true", help="proceed above the block")
     bench_b.set_defaults(func=task_bench_axis_b)
 
-    bench_a = sub.add_parser("bench-axis-a", help="S10 Axis A benchmark (raw CSVs)")
+    bench_a = sub.add_parser("bench-axis-a", help="Axis A benchmark (raw CSVs)")
     bench_a.add_argument(
         "--scenarios",
         nargs="+",
@@ -1367,7 +1367,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_a.add_argument("--allow-peak", action="store_true", help="proceed above the block")
     bench_a.set_defaults(func=task_bench_axis_a)
 
-    scaling = sub.add_parser("bench-scaling", help="S10 Silver build on 1/3/7-day real slices")
+    scaling = sub.add_parser("bench-scaling", help="Silver build on 1/3/7-day real slices")
     scaling.add_argument(
         "--days", type=int, nargs="+", choices=(1, 3, 7), default=[1, 3, 7], help="slices to run"
     )
@@ -1375,7 +1375,7 @@ def build_parser() -> argparse.ArgumentParser:
     scaling.set_defaults(func=task_bench_scaling)
 
     cleanup = sub.add_parser(
-        "bench-cleanup", help="remove a phase-scoped engine: containers, data volume, image"
+        "bench-cleanup", help="remove a benchmark-only engine: containers, data volume, image"
     )
     cleanup.add_argument("engine", choices=tuple(PHASE_ENGINES))
     cleanup.set_defaults(func=task_bench_cleanup)

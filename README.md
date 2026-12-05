@@ -8,8 +8,8 @@
 
 **Live:** [public site](https://transitometer.vercel.app/) (static snapshot of a validated run) · [why and how it was built](https://transitometer.vercel.app/about/) · [evidence behind the numbers](https://transitometer.vercel.app/data/validation/) · [analyst console](https://transitometer.streamlit.app/) (Streamlit; may take up to a minute to wake)
 
-- Real data: archived New York MTA feeds (bus trip updates, bus vehicle positions, subway 1–7/S trip updates) from [gtfsrt.io](https://gtfsrt.io), plus the matching static timetables.
-- Pipeline: protobuf replay into **Kafka** → **Spark Structured Streaming** (PySpark) → **Delta Lake** Silver and Gold → **DuckDB** → **Streamlit** app.
+- Real data: archived New York MTA feeds (bus trip updates, bus vehicle positions, subway 1-7/S trip updates) from [gtfsrt.io](https://gtfsrt.io), plus the matching static timetables.
+- Pipeline: protobuf replay into **Kafka**, then **Spark Structured Streaming** (PySpark) into **Delta Lake** Silver and Gold, served by **DuckDB** to a **Streamlit** app.
 - Correctness: an independent **DuckDB SQL** batch pipeline over the raw archive is the golden reference. Spark output must match it within a written tolerance policy ([`golden/tolerance.json`](golden/tolerance.json)).
 
 ## Architecture
@@ -29,10 +29,10 @@ flowchart LR
 
 | Layer | Technology | What happens |
 |---|---|---|
-| Ingest | Python, gtfs-realtime-bindings, Kafka | Archived snapshots are re-encoded to GTFS-RT protobuf, one message per trip or vehicle, keyed by trip/vehicle id. The replay is paced by feed time (×speed) with an idempotent producer and records per-snapshot offset lineage. |
+| Ingest | Python, gtfs-realtime-bindings, Kafka | Archived snapshots are re-encoded to GTFS-RT protobuf, one message per trip or vehicle, keyed by trip/vehicle id. The replay is paced by feed time (with a speed multiplier) with an idempotent producer and records per-snapshot offset lineage. |
 | Silver | Spark Structured Streaming, Delta | `from_protobuf` decoding; exact-duplicate removal within a 10 min event-time watermark; a dead-letter table for undecodable or incomplete messages; a conservation check (in = kept + duplicates + late + dead-lettered); exactly-once Delta sink (re-runs append nothing). |
 | Silver events | Spark (batch) | Stop arrivals inferred from successive predictions, matched to the timetable in three tiers, with service-day handling for trips past midnight. |
-| Gold | Spark (batch), Delta | BR1 on-time performance (−1/+5 min band) per route and hour, including bus terminal arrivals measured from GPS; BR2 observed headways classified as regular, bunched or gap; BR3 every scheduled trip classified as delivered, partial, missing, not run or unknown; BR4 segment travel times and exact delay attribution; BR5 route scorecards with bootstrap confidence and rank intervals; BR6 rule-based early warning against a naive baseline on a held-out day; BR7 twelve feed-quality checks with a conformance score; BR8 stop-level reliability by hour with Wilson intervals. |
+| Gold | Spark (batch), Delta | BR1 on-time performance (-1/+5 min band) per route and hour, including bus terminal arrivals measured from GPS; BR2 observed headways classified as regular, bunched or gap; BR3 every scheduled trip classified as delivered, partial, missing, not run or unknown; BR4 segment travel times and exact delay attribution; BR5 route scorecards with bootstrap confidence and rank intervals; BR6 rule-based early warning against a naive baseline on a held-out day; BR7 twelve feed-quality checks with a conformance score; BR8 stop-level reliability by hour with Wilson intervals. |
 | Serve | DuckDB, Streamlit, Next.js | One Python serving layer (`serve/kpis.py` queries, `serve/views.py` page rules and labels) feeds two frontends: the Streamlit app (Gold Delta, golden tables or the validated snapshot) and a static Next.js site built from the same views exported as JSON. |
 
 ## Quickstart
@@ -67,7 +67,7 @@ python tasks.py golden            # (re)build the golden reference with DuckDB
 
 ## Results
 
-Every number below is read from a committed result file (named in each row). The golden window is the service days 22–23 September 2026, read from the UTC archive days 22–24.
+Every number below is read from a committed result file (named in each row). The golden window is the service days 22-23 September 2026, read from the UTC archive days 22-24.
 
 **Source integrity: the stream is the archive, complete and unaltered**
 
@@ -84,7 +84,7 @@ Every number below is read from a committed result file (named in each row). The
 | Layer | Tables equal / compared | Largest table | Evidence |
 |---|---|---|---|
 | Silver (stop events, matching, statuses) | 4 / 4 | `stop_events`: 2,955,606 rows | `results/validation-silver.json` |
-| Gold (BR1–BR8, bus terminal arrivals) | 23 / 23 | `stop_hour_reliability`: 392,788 rows; `headways`: 2,956,930 rows | `results/validation-gold.json` |
+| Gold (BR1-BR8, bus terminal arrivals) | 23 / 23 | `stop_hour_reliability`: 392,788 rows; `headways`: 2,956,930 rows | `results/validation-gold.json` |
 
 Rows are matched on their keys; every other column must be equal, floats within the declared tolerance ([`golden/tolerance.json`](golden/tolerance.json)). Re-running the golden pipeline reproduces every frozen golden file byte for byte (checksums in `golden/checksums.json`).
 
@@ -97,7 +97,7 @@ Both engines read the same Kafka topic of 3,020,240 inferred passages (between r
 | Spark 4.1 Structured Streaming | 2,919,421 / 2,919,421 | 2,956,930 / 2,956,930 | `results/validation-axis-a.json` |
 | Flink 2.2 (PyFlink: SQL for W1, KeyedProcessFunction for W2) | 2,919,421 / 2,919,421 | 2,956,930 / 2,956,930 | `results/validation-axis-a.json` |
 
-Both engines share one W2 state step (`axis_a/headway_state.py`), property-tested against the golden SQL. The engines do not re-infer stop events: they start from the inferred passages. Latency, throughput, lateness and recovery are measured in S10; the drained run times in `results/axis-a-*.json` are not a benchmark.
+Both engines share one W2 state step (`axis_a/headway_state.py`), property-tested against the golden SQL. The engines do not re-infer stop events: they start from the inferred passages. Latency, throughput, lateness and recovery are measured in the benchmarks below; the drained run times in `results/axis-a-*.json` are not a benchmark.
 
 **Alternative serving (Axis B): the frozen 25-query suite on three engines**
 
@@ -109,7 +109,7 @@ All three arms read the same Delta copy of the 11 tables the suite uses (`lakeho
 | B2 DuckDB 1.5 over Delta | 25 / 25 | q24, q25: `delta_scan(..., version => 0)` | `results/validation-axis-b.json` |
 | B3 ClickHouse 26.8 `MergeTree`, loaded from Delta | 23 / 23; q24, q25 not applicable (no Delta versions) | 7 queries: `percentile_disc` written as its definition; q12: `lag` on a Nullable argument | `results/validation-axis-b.json` |
 
-ClickHouse loads each table one service day at a time straight from the Delta files (`deltaLakeLocal`); the row counts equal Delta's and each load is timed (`results/axis-b-clickhouse-load.json`). Two engine differences surfaced and are handled in the dialect rather than in the queries: ClickHouse `lag` returns 0 instead of NULL when there is no previous row, and `quantileExactLow` is not `percentile_disc` when p·n is a whole number. Three rows of q07 needed a policy decision. They are per-route means of integer seconds that fall exactly on a rounding tie, and the engines round ties differently. QM11 (12,771 s / 40 = 319.275): golden 319.27, Spark 319.28, because Spark's exact decimal rounds half up. BX18A (54,951 / 120 = 457.925) and Q86 (26,187 / 280 = 93.525): golden 457.93 and 93.53, ClickHouse 457.92 and 93.52, because ClickHouse rounds doubles half to even. Only q07's `mean_inherited_delay_s` and `mean_final_delay_s` may differ by one 0.01 step. A row passes only when its exact mean, recomputed in integers from the golden table, is the midpoint of the two answers. Every such row is listed with its sum and count in `results/validation-axis-b.json` (`rounding_ties`). The rule is in `golden/tolerance.json` (`query_rounding_ties`). q15, the other query rounded to 0.01, matches exactly on every engine and has no exception. The single timed run per query in `results/axis-b-*.json` is not a benchmark; cold and warm latency, freshness and footprint are measured in S10.
+ClickHouse loads each table one service day at a time straight from the Delta files (`deltaLakeLocal`); the row counts equal Delta's and each load is timed (`results/axis-b-clickhouse-load.json`). Two engine differences surfaced and are handled in the dialect rather than in the queries: ClickHouse `lag` returns 0 instead of NULL when there is no previous row, and `quantileExactLow` is not `percentile_disc` when p·n is a whole number. Three rows of q07 needed a policy decision. They are per-route means of integer seconds that fall exactly on a rounding tie, and the engines round ties differently. QM11 (12,771 s / 40 = 319.275): golden 319.27, Spark 319.28, because Spark's exact decimal rounds half up. BX18A (54,951 / 120 = 457.925) and Q86 (26,187 / 280 = 93.525): golden 457.93 and 93.53, ClickHouse 457.92 and 93.52, because ClickHouse rounds doubles half to even. Only q07's `mean_inherited_delay_s` and `mean_final_delay_s` may differ by one 0.01 step. A row passes only when its exact mean, recomputed in integers from the golden table, is the midpoint of the two answers. Every such row is listed with its sum and count in `results/validation-axis-b.json` (`rounding_ties`). The rule is in `golden/tolerance.json` (`query_rounding_ties`). q15, the other query rounded to 0.01, matches exactly on every engine and has no exception. The single timed run per query in `results/axis-b-*.json` is not a benchmark; cold and warm latency, freshness and footprint are measured in the benchmarks below.
 
 **Performance (one laptop, wall time; Spark `local[8]`, DuckDB 8 threads)**
 
@@ -117,13 +117,13 @@ ClickHouse loads each table one service day at a time straight from the Delta fi
 |---|---|---|
 | Replay of the golden window into Kafka (3 feeds in parallel, unpaced) | 1,247 s (longest feed) | `results/replay-report.json` |
 | Spark: stop events, timetable matching, statuses (Silver) | 481.8 s | `results/silver-events.json` |
-| Spark: Gold KPI tables (BR1–BR8, terminals, stop names and locations) | 309.9 s | `results/gold-kpis.json` |
+| Spark: Gold KPI tables (BR1-BR8, terminals, stop names and locations) | 309.9 s | `results/gold-kpis.json` |
 | DuckDB golden, the same rules (all steps but the 06 cross-check; sum of step times) | 711.0 s | `results/golden-run.json` |
-| DuckDB golden, all 12 steps (BR1–BR8) | 892.1 s | `results/golden-run.json` |
+| DuckDB golden, all 12 steps (BR1-BR8) | 892.1 s | `results/golden-run.json` |
 
-This is the current alternative-solution comparison: a single-node batch engine (DuckDB, over the raw archive Parquet) against a distributed streaming/batch engine (Spark in Docker, over Silver Delta tables already decoded from Kafka). They are not like-for-like: DuckDB's time includes reading the raw archive, while Spark's times include JVM start-up and Delta writes but not the Kafka → Silver ingest that precedes them.
+This is the current alternative-solution comparison: a single-node batch engine (DuckDB, over the raw archive Parquet) against a distributed streaming/batch engine (Spark in Docker, over Silver Delta tables already decoded from Kafka). They are not like-for-like: DuckDB's time includes reading the raw archive, while Spark's times include JVM start-up and Delta writes but not the Kafka-to-Silver ingest that precedes them.
 
-**Benchmarks (S10): both axes and real-data scaling**
+**Benchmarks: both axes and real-data scaling**
 
 Measured under a [fairness contract](docs/benchmark-fairness.md) published before the first run: 3 runs per configuration, alternating arm order, only the arm under test running, the same input bytes for every arm, and every run graded against golden. Full tables, deviations and what was not tested: [`docs/benchmark-results.md`](docs/benchmark-results.md); raw samples in `results/benchmarks/`.
 
@@ -154,8 +154,8 @@ All commands go through `python tasks.py <task>` (works on every OS):
 | `golden`, `golden-check` | build the DuckDB golden reference; check result tables against it |
 | `axis-a-golden`, `axis-a-produce`, `axis-a-spark`, `axis-a-flink`, `axis-a-compare --engine <e>` | Axis A: passage stream and golden W1/W2, the Spark and Flink arms, comparison with golden |
 | `axis-b-load`, `axis-b-spark`, `axis-b-duckdb`, `axis-b-clickhouse [--no-load]`, `axis-b-compare --engine <e>` | Axis B: the per-day Delta dataset, the three serving arms, comparison of their answers with golden |
-| `bench-axis-a`, `bench-axis-b`, `bench-scaling [--days]`, `bench-report` | S10 benchmarks: raw CSVs in `results/benchmarks/`; `bench-report` rebuilds the summaries and charts from them |
-| `bench-cleanup <engine>` | remove a phase-scoped engine (Flink or ClickHouse) after its benchmark |
+| `bench-axis-a`, `bench-axis-b`, `bench-scaling [--days]`, `bench-report` | benchmarks: raw CSVs in `results/benchmarks/`; `bench-report` rebuilds the summaries and charts from them |
+| `bench-cleanup <engine>` | remove a benchmark-only engine (Flink or ClickHouse) after its benchmark |
 | `storage-check`, `storage-report` | storage guard (warn at 30 GB, refuse engine starts at 50 GB) and usage log |
 
 Runs on any topic prefix other than `rt` (for example the demo) write to their own lakehouse subtree and report folder (`results/scratch/<prefix>/`), so they never touch the validated tables.
@@ -178,18 +178,17 @@ The public app runs the same Streamlit code on `showcase/data/`, a committed cop
 
 ## Repository map
 
-- `src/transitometer/replay/`: archive → protobuf → Kafka, verification
+- `src/transitometer/replay/`: archive to protobuf to Kafka, verification
 - `src/transitometer/pipeline/`: Spark jobs (`silver_ingest`, `silver_events`, `gold_kpis`) and export
 - `src/transitometer/golden/`: DuckDB golden SQL, tolerance comparison, 25-query suite
 - `src/transitometer/axis_a/`, `src/transitometer/axis_b/`: the processing (Spark vs Flink) and serving (Spark SQL vs DuckDB vs ClickHouse) comparisons
 - `src/transitometer/serve/`: data-access layer (`kpis.py`), shared page views and formatting (`views.py`, `format.py`), snapshot and web export
 - `src/transitometer/app/`: Streamlit app; `web/`: Next.js site; `showcase/`: validated snapshot and the cross-frontend contract files
-- `PROJECT_PLAN.md`: scope, users and business requirements; `IMPLEMENTATION_PLAN.md`: stages and tests
 - `docs/`: [evaluation](docs/evaluation.md) (correctness, performance, use), [data model](docs/data-model.md) (conceptual, logical, physical; Gold as a warehouse), [requirement acceptance](docs/br-acceptance.md) with screenshots, [benchmark results](docs/benchmark-results.md) and their [fairness contract](docs/benchmark-fairness.md), [reproducibility](docs/reproducibility.md)
 
-## Roadmap
+## Status
 
-All eight core requirements run in Spark and match the golden reference: BR1 on-time performance, BR2 headways and bunching, BR3 missing trips, BR4 delay attribution, BR5 route scorecards, BR6 early warning, BR7 feed health and BR8 stop reliability. The public showcase is deployed (Next.js on Vercel, Streamlit on Community Cloud). Both alternatives return golden-equal results: Flink for processing (Axis A) and DuckDB and ClickHouse for serving (Axis B), and both axes and the 1- and 3-day scaling slices are benchmarked ([`docs/benchmark-results.md`](docs/benchmark-results.md)). Next: the per-requirement acceptance check of the app, the one-command end-to-end demo from a clean clone, and the Ho Chi Minh City static network case study. See `IMPLEMENTATION_PLAN.md`.
+All eight core requirements run in Spark and match the golden reference: BR1 on-time performance, BR2 headways and bunching, BR3 missing trips, BR4 delay attribution, BR5 route scorecards, BR6 early warning, BR7 feed health and BR8 stop reliability. The public showcase is deployed (Next.js on Vercel, Streamlit on Community Cloud). Both alternatives return golden-equal results: Flink for processing (Axis A) and DuckDB and ClickHouse for serving (Axis B), and both axes and the 1- and 3-day scaling slices are benchmarked ([`docs/benchmark-results.md`](docs/benchmark-results.md)). Each requirement has been accepted on the app ([`docs/br-acceptance.md`](docs/br-acceptance.md)), the one-command demo passes from a clean clone ([`docs/reproducibility.md`](docs/reproducibility.md)), and the Ho Chi Minh City static network case study (BR11) is on the showcase. What was not tested is listed at the end of the benchmark results.
 
 ## Storage rules
 

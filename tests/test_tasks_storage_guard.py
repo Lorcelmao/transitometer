@@ -1,4 +1,4 @@
-"""The storage guard must stop engine starts above the block threshold (PROJECT_PLAN.md §1.3)."""
+"""The storage guard must stop engine starts above the block threshold."""
 
 from __future__ import annotations
 
