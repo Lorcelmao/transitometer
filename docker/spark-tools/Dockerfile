@@ -1,6 +1,5 @@
 # Spark + Delta + Kafka connector, plus the Python tooling (replay harness, DuckDB, Streamlit).
-# One image serves the spark and app profiles to keep the image footprint small (§4.2).
-# First built and verified in S2 (walking skeleton).
+# One image serves the spark and app profiles to keep the image footprint small.
 ARG SPARK_BASE_IMAGE
 FROM ${SPARK_BASE_IMAGE}
 

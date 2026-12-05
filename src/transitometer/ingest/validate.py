@@ -1,4 +1,4 @@
-"""Validate the landing zone and measure its volume (IMPLEMENTATION_PLAN.md S1 tests).
+"""Validate the landing zone and measure its volume.
 
 Hard failures: missing or truncated files, missing required columns, window days with no
 active scheduled service. Warnings: weak real-time <-> schedule trip_id matching (the schedule

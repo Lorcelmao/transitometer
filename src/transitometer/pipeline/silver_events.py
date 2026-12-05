@@ -1,7 +1,7 @@
 """Silver stop events: decoded trip-update rows + the static timetable -> observed stop arrivals.
 
 Batch job over the Silver tables written by silver_ingest. It implements the stop-event rules
-documented in golden/sql/01–04 with the Spark DataFrame API, independently of that SQL, so the
+documented in golden/sql/01-04 with the Spark DataFrame API, independently of that SQL, so the
 golden comparison checks two implementations of one specification:
 
   scheduled_stops   timetable stop times of every trip active on each service day

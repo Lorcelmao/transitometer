@@ -9,7 +9,7 @@ The end-of-stream marker advances the watermark past every real passage and is t
 The parity run drains the topic with a processing-time trigger and stops each query once it has
 read the recorded end offsets and run a batch without input under the final watermark. (Trigger
 availableNow stops after the last batch with data, before that batch, so the last windows would
-never close.) The benchmark (S10) uses the same job with `--trigger "10 seconds"`.
+never close.) The benchmark uses the same job with `--trigger "10 seconds"`.
 
 Usage: spark-submit axis_a_spark.py --record /data/exports/axis-a/produce-record.json [--fresh]
 """

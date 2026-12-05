@@ -24,9 +24,9 @@ Everything a run depends on is pinned in a file that the code checks. This page 
 | Laptop | ASUS TUF F15, Intel Core i7-12700H (14 cores, 20 threads), 31.6 GB RAM |
 | OS | Windows 11 Home 10.0.26200 |
 | Docker | Docker Desktop 4.54.0, Engine 29.1.2, Compose 2.40.3, WSL2 backend |
-| WSL | 2.3.26.0, kernel 5.15.167.4; `.wslconfig`: `memory=18GB`, swap file on D: |
+| WSL | 2.3.26.0, kernel 5.15.167.4; `.wslconfig`: `memory=18GB` |
 | Docker VM | 20 CPUs, 17.6 GiB |
-| Docker data | `D:\DockerDesktop\DockerDesktopWSL` (`TRANSITOMETER_DOCKER_VHDX` in `config/.env.example`) |
+| Docker data | a disk image on a separate data drive, measured by the storage guard (`TRANSITOMETER_DOCKER_VHDX` in `config/.env`) |
 | Host tools | Python 3.10.6 (minimum supported; CI also runs it), Node 22 |
 
 Resource caps that shape the results: Spark `local[8]` with a 6 GB driver, Flink parallelism 8, DuckDB and ClickHouse 8 threads (fairness contract); the storage guard warns at 30 GB of Docker usage and refuses engine starts at 50 GB (`config/.env.example`).
@@ -54,4 +54,4 @@ Result on 2026-10-29 (Python 3.10.6), 748 s in all, every step exit code 0:
 | `demo` | 352 s | one real hour replayed (7,055,119 bus trip-update rows, 913,200 subway, 246,054 bus positions), Silver balanced, 65,867 stop events, all Gold tables exported |
 | app | 2 s | `http://localhost:8501` answers 200 |
 
-**Determinism.** The demo's reports were compared with those of the run of 2026-10-02 on every count both report (replay rows, Silver messages and rows, stop events, Gold table rows): 65 of 65 equal. Timings, paths and timestamps are left out because they differ by nature. The golden reference itself was rerun in full during S5 and reproduced every frozen file byte for byte (`golden/checksums.json`).
+**Determinism.** The demo's reports were compared with those of an earlier run on every count both report (replay rows, Silver messages and rows, stop events, Gold table rows): 65 of 65 equal. Timings, paths and timestamps are left out because they differ by nature. The golden reference itself was rerun in full and reproduced every frozen file byte for byte (`golden/checksums.json`).

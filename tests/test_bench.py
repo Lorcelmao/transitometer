@@ -1,4 +1,4 @@
-"""S10 benchmark harness: latency definitions and slice plans (controlled inputs, no engines)."""
+"""Benchmark harness: latency definitions and slice plans (controlled inputs, no engines)."""
 
 from __future__ import annotations
 

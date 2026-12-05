@@ -1,6 +1,6 @@
 """DuckDB Spatial analytics for BR11: 400 m walk-shed coverage on EPSG:32648 (UTM Zone 48N).
 
-Reads frequency-GTFS Parquet tables (Phase 1) and OSM ward polygons (relation/1973756 subareas),
+Reads the frequency-based GTFS tables and OSM ward polygons (relation/1973756 subareas),
 computes deduplicated walk-shed area shares via ST_Transform(..., always_xy := true),
 ST_Buffer, ST_Union_Agg and ST_Intersection, and writes precomputed Parquet outputs into
 showcase/data/hcmc/ with an independent manifest (leaving MTA Spark Gold untouched).
@@ -253,7 +253,7 @@ def compute_coverage(
     out_dir: Path,
     source_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compute M1–M3 coverage metrics in DuckDB Spatial and write showcase/data/hcmc/."""
+    """Compute M1-M3 coverage metrics in DuckDB Spatial and write showcase/data/hcmc/."""
     if not wards:
         raise ValueError("No valid ward polygons provided")
 

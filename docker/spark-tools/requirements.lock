@@ -1,4 +1,4 @@
-# Frozen from the Spark image that passed the S2 walking skeleton (2026-09-25).
+# Frozen from the Spark image that passed the end-to-end walking skeleton run.
 # Used as pip constraints (-c) so rebuilds install exactly these versions.
 altair==6.2.2
 anyio==4.15.1
